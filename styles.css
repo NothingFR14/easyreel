@@ -186,7 +186,8 @@ button { cursor: pointer; }
 .control-group { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
 .control-group label { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
 .control-group input:not([type="range"]):not([type="color"]),
-.control-group select {
+.control-group select,
+.control-group textarea {
   height: 42px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -195,6 +196,7 @@ button { cursor: pointer; }
   padding: 0 10px;
   outline: 0;
 }
+.control-group textarea { height: 58px; padding: 9px 10px; resize: vertical; line-height: 1.4; }
 .control-row { display: grid; grid-template-columns: 1fr 64px; gap: 8px; }
 .color-control input { width: 64px; height: 42px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 5px; }
 input[type="range"] { accent-color: var(--accent); }
@@ -369,6 +371,9 @@ input[type="range"] { accent-color: var(--accent); }
 .zoom-controls { display: flex; align-items: center; gap: 7px; }
 .zoom-controls button { width: 24px; height: 24px; border: 0; background: transparent; color: var(--muted); }
 .zoom-controls input { width: 74px; height: 3px; }
+.duration-control { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; }
+.duration-control input { width: 72px; height: 3px; accent-color: var(--accent); }
+.duration-control span { min-width: 25px; color: var(--text); }
 .tracks {
   height: 129px;
   position: relative;
@@ -385,19 +390,38 @@ input[type="range"] { accent-color: var(--accent); }
 .media-track {
   display: flex;
   align-items: center;
-  gap: 8px;
-  overflow: hidden;
-  width: 64%;
-  min-width: 260px;
+  gap: 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  width: 100%;
+  min-width: 0;
   height: 64px;
+  background: transparent;
+}
+.scene-clip {
+  min-width: 112px;
+  height: 60px;
+  flex: 0 0 clamp(112px, 20%, 180px);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 7px 4px 4px;
   border: 1px solid var(--line);
+  border-radius: 7px;
   background: var(--surface-2);
   color: var(--text);
   font-size: 10px;
   font-weight: 700;
-  padding: 5px 28px 5px 5px;
+  text-align: left;
 }
-.track-thumb { width: 54px; height: 52px; flex: 0 0 54px; border-radius: 5px; background: url("assets/golden-hour.svg") center/cover; }
+.scene-clip.active { border-color: var(--accent); }
+.scene-clip img { width: 45px; height: 48px; flex: 0 0 45px; object-fit: cover; border-radius: 4px; }
+.scene-clip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scene-clip:only-child { flex-basis: 64%; max-width: 64%; }
+.scene-clip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.media-track::-webkit-scrollbar { height: 4px; }
+.media-track::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--line); }
+}
 .text-track {
   height: 42px;
   width: 64%;
@@ -504,9 +528,13 @@ input[type="range"] { accent-color: var(--accent); }
   .top-actions .icon-button { display: none; }
   .timeline { height: 150px; }
   .tracks { height: 102px; grid-template-rows: 51px 38px; }
-  .media-track { height: 51px; min-width: 180px; }
-  .track-thumb { height: 41px; width: 44px; flex-basis: 44px; }
+  .media-track { height: 51px; min-width: 0; }
+  .scene-clip { min-width: 106px; height: 48px; flex-basis: 106px; }
+  .scene-clip img { width: 34px; height: 38px; flex-basis: 34px; }
   .text-track { min-width: 180px; height: 38px; }
+  .zoom-controls { display: none; }
+  .duration-control { gap: 4px; }
+  .duration-control input { width: 54px; }
   .canvas-wrap { height: 100%; }
   .canvas { width: min(220px, 34vh); }
   .canvas.square { width: min(380px, 48vh); }

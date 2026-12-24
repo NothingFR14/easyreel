@@ -92,18 +92,73 @@ const canvasText = document.getElementById("canvasText");
 const canvasKicker = document.getElementById("canvasKicker");
 const canvasContent = document.querySelector(".canvas-content");
 const textInput = document.getElementById("textInput");
-const trackThumb = document.querySelector(".track-thumb");
 const mediaGrid = document.getElementById("mediaGrid");
 const fileInput = document.getElementById("fileInput");
 const exportMenu = document.getElementById("exportMenu");
 const exportMenuButton = document.getElementById("exportMenuButton");
 
 let currentTemplate = templates[0];
-let uploadedImageSelected = false;
 let brightness = 100;
 let saturation = 100;
 let zoom = 100;
 let selectedFormat = "story";
+let activeSceneIndex = 0;
+let durationSeconds = 15;
+const scenes = [{
+  src: templates[0].image,
+  image: new Image(),
+  name: templates[0].name,
+  isUpload: false
+}];
+scenes[0].image.src = scenes[0].src;
+
+function createScene(src, name, isUpload) {
+  const image = new Image();
+  image.src = src;
+  return { src, image, name, isUpload };
+}
+
+function renderTimelineScenes() {
+  const mediaTrack = document.getElementById("mediaTrack");
+  mediaTrack.innerHTML = "";
+  scenes.forEach((scene, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `scene-clip${index === activeSceneIndex ? " active" : ""}`;
+    button.setAttribute("aria-label", `Select scene ${index + 1}: ${scene.name}`);
+    button.title = scene.name;
+    const image = document.createElement("img");
+    image.src = scene.src;
+    image.alt = "";
+    const label = document.createElement("span");
+    label.textContent = `Scene ${String(index + 1).padStart(2, "0")}`;
+    button.append(image, label);
+    button.addEventListener("click", () => selectScene(index));
+    mediaTrack.appendChild(button);
+  });
+}
+
+function renderMediaGrid() {
+  mediaGrid.innerHTML = "";
+  scenes.forEach((scene, index) => {
+    if (!scene.isUpload) return;
+    const image = document.createElement("img");
+    image.src = scene.src;
+    image.alt = scene.name;
+    image.title = `Scene ${index + 1}: ${scene.name}`;
+    image.addEventListener("click", () => selectScene(index));
+    mediaGrid.appendChild(image);
+  });
+}
+
+function selectScene(index) {
+  if (index < 0 || index >= scenes.length) return;
+  activeSceneIndex = index;
+  canvasImage.src = scenes[index].src;
+  document.querySelectorAll(".scene-clip").forEach((button, sceneIndex) => {
+    button.classList.toggle("active", sceneIndex === index);
+  });
+}
 
 function renderTemplates(items = templates) {
   templateGrid.innerHTML = "";
@@ -131,9 +186,18 @@ function updateImageAdjustments() {
 }
 
 function setCanvasImage(src, isUpload = false) {
-  uploadedImageSelected = isUpload;
-  canvasImage.src = src;
-  trackThumb.style.backgroundImage = `url("${src}")`;
+  if (isUpload) {
+    if (scenes.length === 1 && !scenes[0].isUpload) {
+      scenes[0] = createScene(src, "Photo", true);
+      activeSceneIndex = 0;
+    } else {
+      scenes.push(createScene(src, "Photo", true));
+      activeSceneIndex = scenes.length - 1;
+    }
+    renderTimelineScenes();
+    renderMediaGrid();
+    selectScene(activeSceneIndex);
+  }
 }
 
 function applyTemplate(template) {
@@ -149,7 +213,12 @@ function applyTemplate(template) {
   document.getElementById("textColor").value = template.color;
   document.getElementById("fontSelect").value = template.font;
   updateImageAdjustments();
-  if (!uploadedImageSelected) setCanvasImage(template.image);
+  fitCanvasText();
+  if (!scenes.some(scene => scene.isUpload)) {
+    scenes[0] = createScene(template.image, template.name, false);
+    renderTimelineScenes();
+  }
+  selectScene(activeSceneIndex);
 }
 
 function updateText() {
@@ -159,6 +228,23 @@ function updateText() {
     .replace(/>/g, "&gt;")
     .replace(/\n/g, "<br>");
   document.querySelector(".text-track").textContent = textInput.value || "Text";
+  fitCanvasText();
+}
+
+function fitCanvasText() {
+  const sizeInput = document.getElementById("textSize");
+  let size = Number(sizeInput.value);
+  canvasText.style.overflowWrap = "normal";
+  canvasText.style.fontSize = `${size}px`;
+  const availableWidth = canvasContent.clientWidth;
+  const textWidth = canvasText.scrollWidth;
+  if (availableWidth && textWidth > availableWidth) {
+    size = Math.max(Number(sizeInput.min), Math.floor(size * availableWidth / textWidth * .96));
+    sizeInput.value = String(size);
+    canvasText.style.fontSize = `${size}px`;
+    if (canvasText.scrollWidth > availableWidth) canvasText.style.overflowWrap = "anywhere";
+  }
+  document.getElementById("textSizeValue").textContent = `${size} px`;
 }
 
 renderTemplates();
@@ -190,26 +276,31 @@ document.getElementById("closePanel").addEventListener("click", () => {
 
 document.getElementById("uploadButton").addEventListener("click", () => fileInput.click());
 fileInput.addEventListener("change", () => {
-  [...fileInput.files].filter(file => file.type.startsWith("image/")).forEach(file => {
+  const files = [...fileInput.files].filter(file => file.type.startsWith("image/"));
+  fileInput.value = "";
+  const reads = files.map(file => new Promise(resolve => {
     const reader = new FileReader();
-    reader.addEventListener("load", () => {
-      const image = document.createElement("img");
-      image.src = reader.result;
-      image.alt = file.name;
-      image.title = file.name;
-      image.addEventListener("click", () => setCanvasImage(reader.result, true));
-      mediaGrid.prepend(image);
-      setCanvasImage(reader.result, true);
+    reader.addEventListener("load", () => resolve({ file, src: reader.result }));
+    reader.addEventListener("error", () => {
+      showToast(`Could not read ${file.name}`);
+      resolve(null);
     });
-    reader.addEventListener("error", () => showToast(`Could not read ${file.name}`));
     reader.readAsDataURL(file);
+  }));
+  Promise.all(reads).then(results => {
+    results.filter(Boolean).forEach(({ file, src }) => {
+      setCanvasImage(src, true);
+      scenes[activeSceneIndex].name = file.name;
+      renderTimelineScenes();
+      renderMediaGrid();
+      selectScene(activeSceneIndex);
+    });
   });
 });
 
 textInput.addEventListener("input", updateText);
 document.getElementById("textSize").addEventListener("input", event => {
-  canvasText.style.fontSize = `${event.target.value}px`;
-  document.getElementById("textSizeValue").textContent = `${event.target.value} px`;
+  fitCanvasText();
 });
 document.getElementById("textColor").addEventListener("input", event => {
   canvasText.style.color = event.target.value;
@@ -231,6 +322,12 @@ document.getElementById("zoomInput").addEventListener("input", event => {
   zoom = Number(event.target.value);
   updateImageAdjustments();
 });
+document.getElementById("durationInput").addEventListener("input", event => {
+  durationSeconds = Number(event.target.value);
+  elapsed %= durationSeconds * 1000;
+  document.getElementById("durationValue").textContent = `${durationSeconds}s`;
+  timecode.textContent = `${formatClock(elapsed / 1000)} / ${formatClock(durationSeconds)}`;
+});
 
 document.querySelectorAll(".format").forEach(button => {
   button.addEventListener("click", () => {
@@ -239,8 +336,11 @@ document.querySelectorAll(".format").forEach(button => {
     selectedFormat = button.dataset.format;
     canvas.classList.remove("square", "wide");
     if (selectedFormat !== "story") canvas.classList.add(selectedFormat);
+    setTimeout(fitCanvasText, 280);
   });
 });
+
+window.addEventListener("resize", () => requestAnimationFrame(fitCanvasText));
 
 function getOutputDimensions(width) {
   if (selectedFormat === "square") return { width, height: width };
@@ -271,21 +371,27 @@ function wrapText(context, text, maxWidth) {
   return lines;
 }
 
-function drawFrame(target, progress = 0) {
+function drawFrame(target, progress = null) {
   const context = target.getContext("2d");
   const { width, height } = target;
-  if (!canvasImage.complete || !canvasImage.naturalWidth) return false;
+  const sceneIndex = progress === null
+    ? activeSceneIndex
+    : Math.min(Math.floor(progress * scenes.length), scenes.length - 1);
+  const scene = scenes[sceneIndex];
+  const image = scene?.image;
+  if (!image?.complete || !image.naturalWidth) return false;
+  const sceneProgress = progress === null ? 0 : (progress * scenes.length) % 1;
 
   context.clearRect(0, 0, width, height);
   context.save();
   context.filter = `${currentTemplate.filter} brightness(${brightness}%) saturate(${saturation}%)`;
-  const coverScale = Math.max(width / canvasImage.naturalWidth, height / canvasImage.naturalHeight);
-  const motionScale = 1 + currentTemplate.motion * progress;
-  const imageWidth = canvasImage.naturalWidth * coverScale * (zoom / 100) * motionScale;
-  const imageHeight = canvasImage.naturalHeight * coverScale * (zoom / 100) * motionScale;
-  const panX = (progress - .5) * width * currentTemplate.motion * .5;
-  const panY = (progress - .5) * height * currentTemplate.motion * .35;
-  context.drawImage(canvasImage, (width - imageWidth) / 2 - panX, (height - imageHeight) / 2 - panY, imageWidth, imageHeight);
+  const coverScale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+  const motionScale = 1 + currentTemplate.motion * sceneProgress;
+  const imageWidth = image.naturalWidth * coverScale * (zoom / 100) * motionScale;
+  const imageHeight = image.naturalHeight * coverScale * (zoom / 100) * motionScale;
+  const panX = (sceneProgress - .5) * width * currentTemplate.motion * .5;
+  const panY = (sceneProgress - .5) * height * currentTemplate.motion * .35;
+  context.drawImage(image, (width - imageWidth) / 2 - panX, (height - imageHeight) / 2 - panY, imageWidth, imageHeight);
   context.restore();
 
   context.fillStyle = currentTemplate.tint;
@@ -303,7 +409,7 @@ function drawFrame(target, progress = 0) {
   const contentWidth = width - margin * 2;
   const align = currentTemplate.align;
   const textX = align === "left" ? margin : align === "right" ? width - margin : width / 2;
-  const fontSize = Number(document.getElementById("textSize").value) * scale;
+  const fontSize = parseFloat(getComputedStyle(canvasText).fontSize) * scale;
   const fontFamily = document.getElementById("fontSelect").value === "Georgia" ? "Georgia, serif" : `"${document.getElementById("fontSelect").value}", sans-serif`;
   context.textAlign = align;
   context.textBaseline = "top";
@@ -330,6 +436,27 @@ function drawFrame(target, progress = 0) {
   return true;
 }
 
+function formatClock(seconds) {
+  const wholeSeconds = Math.floor(seconds);
+  const minutes = Math.floor(wholeSeconds / 60);
+  const remainder = wholeSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+}
+
+function waitForSceneImages() {
+  return Promise.all(scenes.map(scene => {
+    if (scene.image.complete) {
+      return scene.image.naturalWidth
+        ? Promise.resolve()
+        : Promise.reject(new Error(`Could not load ${scene.name}`));
+    }
+    return new Promise((resolve, reject) => {
+      scene.image.addEventListener("load", resolve, { once: true });
+      scene.image.addEventListener("error", () => reject(new Error(`Could not load ${scene.name}`)), { once: true });
+    });
+  }));
+}
+
 function showToast(message) {
   const toast = document.getElementById("toast");
   toast.textContent = message;
@@ -349,7 +476,13 @@ function downloadBlob(blob, extension) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-document.getElementById("exportButton").addEventListener("click", () => {
+document.getElementById("exportButton").addEventListener("click", async () => {
+  try {
+    await waitForSceneImages();
+  } catch (error) {
+    showToast(error.message);
+    return;
+  }
   const dimensions = getOutputDimensions(1080);
   const output = document.createElement("canvas");
   output.width = dimensions.width;
@@ -380,11 +513,19 @@ document.addEventListener("click", event => {
   }
 });
 
-document.getElementById("exportVideoButton").addEventListener("click", () => {
+document.getElementById("exportVideoButton").addEventListener("click", async () => {
   exportMenu.hidden = true;
   exportMenuButton.setAttribute("aria-expanded", "false");
+  const exportDuration = durationSeconds;
   if (!window.MediaRecorder || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
     showToast("Video export is not supported in this browser. Export a PNG instead.");
+    return;
+  }
+
+  try {
+    await waitForSceneImages();
+  } catch (error) {
+    showToast(error.message);
     return;
   }
 
@@ -417,14 +558,14 @@ document.getElementById("exportVideoButton").addEventListener("click", () => {
     }
     const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
     downloadBlob(blob, "webm");
-    showToast("Five-second reel downloaded");
+    showToast(`${exportDuration}-second reel downloaded`);
   }, { once: true });
 
-  showToast("Rendering your five-second reel...");
+  showToast(`Rendering your ${exportDuration}-second reel...`);
   recorder.start();
   const startTime = performance.now();
   function renderVideoFrame(now) {
-    const progress = Math.min((now - startTime) / 5000, 1);
+    const progress = Math.min((now - startTime) / (exportDuration * 1000), 1);
     drawFrame(output, progress);
     if (progress < 1 && recorder.state === "recording") {
       requestAnimationFrame(renderVideoFrame);
@@ -449,11 +590,14 @@ playButton.addEventListener("click", () => {
     return;
   }
   playTimer = setInterval(() => {
-    elapsed = (elapsed + 100) % 5000;
-    const seconds = (elapsed / 1000).toFixed(1).padStart(4, "0");
-    timecode.textContent = `00:${seconds} / 00:05`;
-    const progress = elapsed / 5000;
-    canvasImage.style.transform = `scale(${zoom / 100 * (1 + currentTemplate.motion * progress)})`;
+    const durationMs = durationSeconds * 1000;
+    elapsed = (elapsed + 100) % durationMs;
+    const progress = elapsed / durationMs;
+    const sceneIndex = Math.min(Math.floor(progress * scenes.length), scenes.length - 1);
+    if (sceneIndex !== activeSceneIndex) selectScene(sceneIndex);
+    timecode.textContent = `${formatClock(elapsed / 1000)} / ${formatClock(durationSeconds)}`;
+    const sceneProgress = (progress * scenes.length) % 1;
+    canvasImage.style.transform = `scale(${zoom / 100 * (1 + currentTemplate.motion * sceneProgress)})`;
     playhead.style.left = `${64 + progress * Math.max(200, window.innerWidth - 470)}px`;
   }, 100);
 });

@@ -83,7 +83,8 @@
           <button class="add-text-button" id="addTextButton">＋ Add text</button>
           <div class="control-group">
             <label for="textInput">Text</label>
-            <input id="textInput" value="MAKE IT MEMORABLE" />
+            <textarea id="textInput" rows="2">MAKE IT
+MEMORABLE</textarea>
           </div>
           <div class="control-row">
             <div class="control-group">
@@ -161,24 +162,24 @@
                 <svg class="play-icon" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></svg>
                 <svg class="pause-icon" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>
               </button>
-              <span id="timecode">00:00 / 00:05</span>
+              <span id="timecode">00:00 / 00:15</span>
             </div>
             <div class="zoom-controls">
               <button title="Zoom out">−</button>
               <input type="range" min="30" max="100" value="68" aria-label="Timeline zoom" />
               <button title="Zoom in">＋</button>
             </div>
+            <div class="duration-control">
+              <label for="durationInput">Duration</label>
+              <input id="durationInput" type="range" min="5" max="60" step="5" value="15" />
+              <span id="durationValue">15s</span>
+            </div>
           </div>
           <div class="tracks">
             <div class="track-label">
               <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
             </div>
-            <div class="track media-track" id="mediaTrack">
-              <div class="track-thumb"></div>
-              <span>Scene 01</span>
-              <div class="trim trim-left"></div>
-              <div class="trim trim-right"></div>
-            </div>
+            <div class="track media-track" id="mediaTrack" aria-label="Reel image scenes"></div>
             <div class="track-label text-label">
               <svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M8 19h8"/></svg>
             </div>
@@ -200,10 +201,10 @@
         <p class="guide-intro">Turn a template and your own photos into a personalized reel design in a few steps.</p>
         <ol class="guide-steps">
           <li><span>1</span><div><strong>Pick a template</strong><p>Choose a look in the Templates panel. Use search to find one by name.</p></div></li>
-          <li><span>2</span><div><strong>Add and adjust your photo</strong><p>Open Media, choose <b>Upload images</b>, and select a photo. Use the brightness, saturation, and zoom controls to fine-tune it.</p></div></li>
-          <li><span>3</span><div><strong>Personalize the text</strong><p>Open Text to edit the headline, change its font and color, and adjust its size.</p></div></li>
-          <li><span>4</span><div><strong>Choose a format and preview</strong><p>Select 9:16 for stories and reels, 1:1 for square posts, or 16:9 for landscape. Press play to move through the timeline preview.</p></div></li>
-          <li><span>5</span><div><strong>Download your edit</strong><p>Choose <b>Export PNG</b> for an image. Open the arrow menu to export a five-second animated WebM reel.</p></div></li>
+          <li><span>2</span><div><strong>Add your photos as scenes</strong><p>Open Media and choose <b>Upload images</b>. Select one or several photos; each one becomes a scene in the timeline. Click a scene to edit it, and use brightness, saturation, and zoom to fine-tune its photo.</p></div></li>
+          <li><span>3</span><div><strong>Personalize the text</strong><p>Open Text to edit the headline. Press Enter to add a line break, and use the font, color, and size controls to style it.</p></div></li>
+          <li><span>4</span><div><strong>Set the length and preview</strong><p>Use the Duration slider to set a reel from 5 to 60 seconds. Scenes share the time evenly. Choose 9:16, 1:1, or 16:9, then press play to preview the sequence.</p></div></li>
+          <li><span>5</span><div><strong>Download your edit</strong><p><b>Export PNG</b> downloads the selected scene. Open the arrow menu to export the full animated sequence as a WebM reel.</p></div></li>
         </ol>
         <p class="guide-note">Your uploaded photos stay in this browser session and are not saved to an account.</p>
       </div>
