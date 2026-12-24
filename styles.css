@@ -179,6 +179,24 @@ button { cursor: pointer; }
 .view-label { margin: 18px 0 9px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
 .media-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .media-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; cursor: pointer; }
+.soundtrack-controls { margin-top: 18px; padding-top: 3px; border-top: 1px solid var(--line); }
+.soundtrack-controls .view-label { margin-top: 14px; }
+.audio-selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.audio-selection span { min-width: 0; overflow: hidden; color: var(--text); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.audio-selection button { flex: 0 0 auto; border: 0; background: transparent; color: var(--accent); font-size: 11px; }
+.soundtrack-controls .control-group { margin-top: 12px; }
+.audio-hint { margin: 8px 0 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
+#audioSelection[hidden], .soundtrack-controls .control-group[hidden] { display: none; }
 .image-controls { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--line); }
 .image-controls .view-label { margin-top: 14px; }
 .image-controls .control-group { margin-top: 14px; }

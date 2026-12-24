@@ -94,6 +94,8 @@ const canvasContent = document.querySelector(".canvas-content");
 const textInput = document.getElementById("textInput");
 const mediaGrid = document.getElementById("mediaGrid");
 const fileInput = document.getElementById("fileInput");
+const audioInput = document.getElementById("audioInput");
+const audioPreview = document.getElementById("audioPreview");
 const exportMenu = document.getElementById("exportMenu");
 const exportMenuButton = document.getElementById("exportMenuButton");
 
@@ -104,6 +106,13 @@ let zoom = 100;
 let selectedFormat = "story";
 let activeSceneIndex = 0;
 let durationSeconds = 15;
+let soundtrackUrl = null;
+let audioContext = null;
+let audioDestination = null;
+let audioSource = null;
+let soundtrackVolume = 70;
+let selectedSoundEffect = "none";
+let soundEffectVolume = 35;
 const scenes = [{
   src: templates[0].image,
   image: new Image(),
@@ -296,6 +305,101 @@ fileInput.addEventListener("change", () => {
       selectScene(activeSceneIndex);
     });
   });
+});
+
+function ensureAudioGraph() {
+  if (audioDestination) return;
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) throw new Error("This browser does not support soundtrack export.");
+  audioContext = new AudioContextConstructor();
+  audioDestination = audioContext.createMediaStreamDestination();
+  audioSource = audioContext.createMediaElementSource(audioPreview);
+  audioSource.connect(audioContext.destination);
+  audioSource.connect(audioDestination);
+}
+
+function scheduleSceneSoundEffect(type = selectedSoundEffect, startTime = audioContext.currentTime) {
+  if (!audioDestination || type === "none" || soundEffectVolume === 0) return;
+  const volume = soundEffectVolume / 100;
+  if (type === "whoosh") {
+    const length = Math.floor(audioContext.sampleRate * .65);
+    const buffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let index = 0; index < length; index++) samples[index] = Math.random() * 2 - 1;
+    const noise = audioContext.createBufferSource();
+    const filter = audioContext.createBiquadFilter();
+    const gain = audioContext.createGain();
+    noise.buffer = buffer;
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(240, startTime);
+    filter.frequency.exponentialRampToValueAtTime(1900, startTime + .55);
+    gain.gain.setValueAtTime(.0001, startTime);
+    gain.gain.linearRampToValueAtTime(volume * .2, startTime + .12);
+    gain.gain.exponentialRampToValueAtTime(.0001, startTime + .65);
+    noise.connect(filter).connect(gain).connect(audioDestination);
+    noise.start(startTime);
+    noise.stop(startTime + .66);
+    return;
+  }
+
+  const tones = type === "chime" ? [[660, .7], [880, .62]] : [[1500, .06], [620, .12]];
+  tones.forEach(([frequency, duration], index) => {
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const when = startTime + (type === "chime" ? index * .1 : index * .025);
+    oscillator.type = type === "click" ? "triangle" : "sine";
+    oscillator.frequency.setValueAtTime(frequency, when);
+    gain.gain.setValueAtTime(.0001, when);
+    gain.gain.linearRampToValueAtTime(volume * (type === "click" ? .16 : .12), when + .015);
+    gain.gain.exponentialRampToValueAtTime(.0001, when + duration);
+    oscillator.connect(gain).connect(audioDestination);
+    oscillator.start(when);
+    oscillator.stop(when + duration + .01);
+  });
+}
+
+document.getElementById("uploadAudioButton").addEventListener("click", () => audioInput.click());
+audioInput.addEventListener("change", () => {
+  const file = audioInput.files[0];
+  audioInput.value = "";
+  if (!file) return;
+  if (!file.type.startsWith("audio/")) {
+    showToast("Choose an audio file for the soundtrack.");
+    return;
+  }
+  if (soundtrackUrl) URL.revokeObjectURL(soundtrackUrl);
+  audioPreview.pause();
+  soundtrackUrl = URL.createObjectURL(file);
+  audioPreview.src = soundtrackUrl;
+  audioPreview.volume = soundtrackVolume / 100;
+  document.getElementById("audioFileName").textContent = file.name;
+  document.getElementById("audioSelection").hidden = false;
+  document.getElementById("volumeControl").hidden = false;
+});
+audioPreview.addEventListener("error", () => {
+  if (soundtrackUrl) showToast("Could not load this audio file.");
+});
+document.getElementById("removeAudioButton").addEventListener("click", () => {
+  audioPreview.pause();
+  audioPreview.removeAttribute("src");
+  audioPreview.load();
+  if (soundtrackUrl) URL.revokeObjectURL(soundtrackUrl);
+  soundtrackUrl = null;
+  document.getElementById("audioSelection").hidden = true;
+  document.getElementById("volumeControl").hidden = true;
+});
+document.getElementById("volumeInput").addEventListener("input", event => {
+  soundtrackVolume = Number(event.target.value);
+  audioPreview.volume = soundtrackVolume / 100;
+  document.getElementById("volumeValue").textContent = `${soundtrackVolume}%`;
+});
+document.getElementById("soundEffectInput").addEventListener("change", event => {
+  selectedSoundEffect = event.target.value;
+  document.getElementById("effectVolumeControl").hidden = selectedSoundEffect === "none";
+});
+document.getElementById("effectVolumeInput").addEventListener("input", event => {
+  soundEffectVolume = Number(event.target.value);
+  document.getElementById("effectVolumeValue").textContent = `${soundEffectVolume}%`;
 });
 
 textInput.addEventListener("input", updateText);
@@ -517,6 +621,7 @@ document.getElementById("exportVideoButton").addEventListener("click", async () 
   exportMenu.hidden = true;
   exportMenuButton.setAttribute("aria-expanded", "false");
   const exportDuration = durationSeconds;
+  const exportEffect = selectedSoundEffect;
   if (!window.MediaRecorder || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
     showToast("Video export is not supported in this browser. Export a PNG instead.");
     return;
@@ -539,7 +644,36 @@ document.getElementById("exportVideoButton").addEventListener("click", async () 
   }
 
   const stream = output.captureStream(30);
-  const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]
+  if (soundtrackUrl || exportEffect !== "none") {
+    try {
+      if (playing) {
+        playing = false;
+        clearInterval(playTimer);
+        playButton.classList.remove("playing");
+      }
+      ensureAudioGraph();
+      await audioContext.resume();
+      if (soundtrackUrl) {
+        audioPreview.pause();
+        audioPreview.volume = soundtrackVolume / 100;
+        audioPreview.currentTime = 0;
+        await audioPreview.play();
+      }
+      audioDestination.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+      if (exportEffect !== "none") {
+        const effectStart = audioContext.currentTime + .05;
+        scenes.forEach((_, index) => scheduleSceneSoundEffect(
+          exportEffect,
+          effectStart + exportDuration * index / scenes.length
+        ));
+      }
+    } catch (error) {
+      stream.getTracks().forEach(track => track.stop());
+      showToast(error.message || "Could not start soundtrack export.");
+      return;
+    }
+  }
+  const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]
     .find(type => MediaRecorder.isTypeSupported(type));
   const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
   const chunks = [];
@@ -548,16 +682,22 @@ document.getElementById("exportVideoButton").addEventListener("click", async () 
   });
   recorder.addEventListener("error", () => {
     stream.getTracks().forEach(track => track.stop());
+    audioPreview.pause();
     showToast("Video export failed. Try exporting a PNG instead.");
   });
   recorder.addEventListener("stop", () => {
     stream.getTracks().forEach(track => track.stop());
+    if (soundtrackUrl) {
+      audioPreview.pause();
+      audioPreview.currentTime = 0;
+    }
     if (!chunks.length) {
       showToast("No video was produced. Try exporting a PNG instead.");
       return;
     }
     const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
-    downloadBlob(blob, "webm");
+    const extension = blob.type.includes("webm") ? "webm" : "mp4";
+    downloadBlob(blob, extension);
     showToast(`${exportDuration}-second reel downloaded`);
   }, { once: true });
 
@@ -587,14 +727,36 @@ playButton.addEventListener("click", () => {
   playButton.classList.toggle("playing", playing);
   if (!playing) {
     clearInterval(playTimer);
+    audioPreview.pause();
     return;
+  }
+  if (soundtrackUrl || selectedSoundEffect !== "none") {
+    try {
+      ensureAudioGraph();
+      if (audioContext.state === "suspended") {
+        audioContext.resume().catch(() => showToast("Could not start audio playback."));
+      }
+      if (soundtrackUrl) {
+        if (Number.isFinite(audioPreview.duration) && audioPreview.duration > 0) {
+          audioPreview.currentTime = (elapsed / 1000) % audioPreview.duration;
+        }
+        audioPreview.volume = soundtrackVolume / 100;
+        audioPreview.play().catch(() => showToast("Could not play this soundtrack."));
+      }
+      if (selectedSoundEffect !== "none") scheduleSceneSoundEffect();
+    } catch (error) {
+      showToast(error.message);
+    }
   }
   playTimer = setInterval(() => {
     const durationMs = durationSeconds * 1000;
     elapsed = (elapsed + 100) % durationMs;
     const progress = elapsed / durationMs;
     const sceneIndex = Math.min(Math.floor(progress * scenes.length), scenes.length - 1);
-    if (sceneIndex !== activeSceneIndex) selectScene(sceneIndex);
+    if (sceneIndex !== activeSceneIndex) {
+      selectScene(sceneIndex);
+      if (selectedSoundEffect !== "none" && audioContext?.state === "running") scheduleSceneSoundEffect();
+    }
     timecode.textContent = `${formatClock(elapsed / 1000)} / ${formatClock(durationSeconds)}`;
     const sceneProgress = (progress * scenes.length) % 1;
     canvasImage.style.transform = `scale(${zoom / 100 * (1 + currentTemplate.motion * sceneProgress)})`;
