@@ -62,6 +62,21 @@
           <input type="file" id="fileInput" accept="image/*" multiple hidden />
           <p class="view-label">Your uploads</p>
           <div class="media-grid" id="mediaGrid"></div>
+          <div class="image-controls">
+            <p class="view-label">Adjust image</p>
+            <div class="control-group">
+              <label for="brightnessInput">Brightness <span id="brightnessValue">100%</span></label>
+              <input id="brightnessInput" type="range" min="60" max="150" value="100" />
+            </div>
+            <div class="control-group">
+              <label for="saturationInput">Saturation <span id="saturationValue">100%</span></label>
+              <input id="saturationInput" type="range" min="0" max="180" value="100" />
+            </div>
+            <div class="control-group">
+              <label for="zoomInput">Zoom <span id="zoomValue">100%</span></label>
+              <input id="zoomInput" type="range" min="100" max="160" value="100" />
+            </div>
+          </div>
         </div>
 
         <div class="panel-view" id="textView">
@@ -107,10 +122,16 @@
             <button class="icon-button" id="redoButton" title="Redo" aria-label="Redo">
               <svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M19 12h-8a6 6 0 0 0-6 6"/></svg>
             </button>
-            <button class="export-button" id="exportButton">
-              <span>Export</span>
-              <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
-            </button>
+            <div class="export-wrap">
+              <button class="export-button" id="exportButton">
+                <span>Export PNG</span>
+                <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+              </button>
+              <button class="export-menu-button" id="exportMenuButton" aria-label="More export options" aria-expanded="false">⌄</button>
+              <div class="export-menu" id="exportMenu" hidden>
+                <button id="exportVideoButton">Export reel video <span>WEBM</span></button>
+              </div>
+            </div>
           </div>
         </header>
 
@@ -120,7 +141,7 @@
               <img id="canvasImage" src="assets/golden-hour.svg" alt="Reel preview" />
               <div class="canvas-shade"></div>
               <div class="canvas-content">
-                <p class="canvas-kicker">THE NEW COLLECTION</p>
+                <p class="canvas-kicker" id="canvasKicker">THE NEW COLLECTION</p>
                 <h2 id="canvasText">MAKE IT<br />MEMORABLE</h2>
               </div>
             </div>
@@ -179,10 +200,10 @@
         <p class="guide-intro">Turn a template and your own photos into a personalized reel design in a few steps.</p>
         <ol class="guide-steps">
           <li><span>1</span><div><strong>Pick a template</strong><p>Choose a look in the Templates panel. Use search to find one by name.</p></div></li>
-          <li><span>2</span><div><strong>Add your photo</strong><p>Open Media, choose <b>Upload images</b>, and select a photo. Click an uploaded thumbnail to put it on the canvas.</p></div></li>
+          <li><span>2</span><div><strong>Add and adjust your photo</strong><p>Open Media, choose <b>Upload images</b>, and select a photo. Use the brightness, saturation, and zoom controls to fine-tune it.</p></div></li>
           <li><span>3</span><div><strong>Personalize the text</strong><p>Open Text to edit the headline, change its font and color, and adjust its size.</p></div></li>
           <li><span>4</span><div><strong>Choose a format and preview</strong><p>Select 9:16 for stories and reels, 1:1 for square posts, or 16:9 for landscape. Press play to move through the timeline preview.</p></div></li>
-          <li><span>5</span><div><strong>Export your design</strong><p>Use Export when you're ready. Export is currently a demo control and does not download a finished video yet.</p></div></li>
+          <li><span>5</span><div><strong>Download your edit</strong><p>Choose <b>Export PNG</b> for an image. Open the arrow menu to export a five-second animated WebM reel.</p></div></li>
         </ol>
         <p class="guide-note">Your uploaded photos stay in this browser session and are not saved to an account.</p>
       </div>
