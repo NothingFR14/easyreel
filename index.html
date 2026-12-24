@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0b0d" />
+    <title>EasyReel — Reel Editor</title>
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="rail" aria-label="Main navigation">
+        <a class="brand-mark" href="#" aria-label="EasyReel home">ER</a>
+        <span class="brand-name">EasyReel</span>
+        <nav class="rail-nav">
+          <button class="rail-button active" data-panel="templates" title="Templates" aria-label="Templates">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+            <span>Templates</span>
+          </button>
+          <button class="rail-button" data-panel="media" title="Media" aria-label="Media">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
+            <span>Media</span>
+          </button>
+          <button class="rail-button" data-panel="text" title="Text" aria-label="Text">
+            <svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M8 19h8"/></svg>
+            <span>Text</span>
+          </button>
+        </nav>
+        <button class="rail-button settings" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.04 1.56V19.6h-2v-.08a1.7 1.7 0 0 0-1.04-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 9.4 15a1.7 1.7 0 0 0-1.56-1.04H7.8v-2h.04A1.7 1.7 0 0 0 9.4 10.9a1.7 1.7 0 0 0-.34-1.88l-.06-.06L10.42 7.54l.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 13.4 6.38V6.3h2v.08a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0 0 19.4 10.9a1.7 1.7 0 0 0 1.56 1.04H21v2h-.04A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+          <span>Settings</span>
+        </button>
+      </aside>
+
+      <section class="tool-panel" id="toolPanel">
+        <header class="panel-header">
+          <div>
+            <p class="eyebrow">Create</p>
+            <h1 id="panelTitle">Templates</h1>
+          </div>
+          <button class="icon-button" id="closePanel" title="Collapse panel" aria-label="Collapse panel">‹</button>
+        </header>
+
+        <div class="panel-view active" id="templatesView">
+          <label class="search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+            <input id="templateSearch" type="search" placeholder="Search templates" />
+          </label>
+          <div class="template-grid" id="templateGrid"></div>
+        </div>
+
+        <div class="panel-view" id="mediaView">
+          <button class="upload-button" id="uploadButton">
+            <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+            Upload images
+          </button>
+          <input type="file" id="fileInput" accept="image/*" multiple hidden />
+          <p class="view-label">Your uploads</p>
+          <div class="media-grid" id="mediaGrid"></div>
+        </div>
+
+        <div class="panel-view" id="textView">
+          <button class="add-text-button" id="addTextButton">＋ Add text</button>
+          <div class="control-group">
+            <label for="textInput">Text</label>
+            <input id="textInput" value="MAKE IT MEMORABLE" />
+          </div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="fontSelect">Font</label>
+              <select id="fontSelect">
+                <option>Manrope</option>
+                <option>DM Sans</option>
+                <option>Georgia</option>
+              </select>
+            </div>
+            <div class="control-group color-control">
+              <label for="textColor">Color</label>
+              <input id="textColor" type="color" value="#ffffff" />
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="textSize">Size <span id="textSizeValue">56 px</span></label>
+            <input id="textSize" type="range" min="24" max="96" value="56" />
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <header class="topbar">
+          <button class="back-button" title="Back">
+            <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <div class="project-name">
+            <strong id="projectTitle">Untitled reel</strong>
+            <span class="saved-status"><i></i> All changes saved</span>
+          </div>
+          <div class="top-actions">
+            <button class="icon-button" id="undoButton" title="Undo" aria-label="Undo">
+              <svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M5 12h8a6 6 0 0 1 6 6"/></svg>
+            </button>
+            <button class="icon-button" id="redoButton" title="Redo" aria-label="Redo">
+              <svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M19 12h-8a6 6 0 0 0-6 6"/></svg>
+            </button>
+            <button class="export-button" id="exportButton">
+              <span>Export</span>
+              <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="stage">
+          <div class="canvas-wrap">
+            <div class="canvas" id="canvas">
+              <img id="canvasImage" src="assets/golden-hour.svg" alt="Reel preview" />
+              <div class="canvas-shade"></div>
+              <div class="canvas-content">
+                <p class="canvas-kicker">THE NEW COLLECTION</p>
+                <h2 id="canvasText">MAKE IT<br />MEMORABLE</h2>
+              </div>
+            </div>
+          </div>
+
+          <div class="format-controls" role="group" aria-label="Canvas format">
+            <button class="format active" data-format="story" title="9:16">9:16</button>
+            <button class="format" data-format="square" title="1:1">1:1</button>
+            <button class="format" data-format="wide" title="16:9">16:9</button>
+          </div>
+        </div>
+
+        <div class="timeline">
+          <div class="timeline-head">
+            <div class="play-controls">
+              <button class="play-button" id="playButton" title="Play" aria-label="Play">
+                <svg class="play-icon" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></svg>
+                <svg class="pause-icon" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>
+              </button>
+              <span id="timecode">00:00 / 00:05</span>
+            </div>
+            <div class="zoom-controls">
+              <button title="Zoom out">−</button>
+              <input type="range" min="30" max="100" value="68" aria-label="Timeline zoom" />
+              <button title="Zoom in">＋</button>
+            </div>
+          </div>
+          <div class="tracks">
+            <div class="track-label">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
+            </div>
+            <div class="track media-track" id="mediaTrack">
+              <div class="track-thumb"></div>
+              <span>Scene 01</span>
+              <div class="trim trim-left"></div>
+              <div class="trim trim-right"></div>
+            </div>
+            <div class="track-label text-label">
+              <svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M8 19h8"/></svg>
+            </div>
+            <div class="track text-track">MAKE IT MEMORABLE</div>
+            <div class="playhead" id="playhead"><i></i></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div class="toast" id="toast">Export ready</div>
+    <script src="app.js"></script>
+  </body>
+</html>
