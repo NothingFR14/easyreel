@@ -27,6 +27,10 @@
             <span>Text</span>
           </button>
         </nav>
+        <button class="rail-button guide-button" id="helpButton" title="How to use EasyReel" aria-label="How to use EasyReel">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.6 1.3c-.9 1.2-2.2 1.4-2.2 3.2M12 17h.01"/></svg>
+          <span>How to</span>
+        </button>
         <button class="rail-button settings" title="Settings" aria-label="Settings">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.04 1.56V19.6h-2v-.08a1.7 1.7 0 0 0-1.04-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 9.4 15a1.7 1.7 0 0 0-1.56-1.04H7.8v-2h.04A1.7 1.7 0 0 0 9.4 10.9a1.7 1.7 0 0 0-.34-1.88l-.06-.06L10.42 7.54l.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 13.4 6.38V6.3h2v.08a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0 0 19.4 10.9a1.7 1.7 0 0 0 1.56 1.04H21v2h-.04A1.7 1.7 0 0 0 19.4 15Z"/></svg>
           <span>Settings</span>
@@ -163,6 +167,27 @@
         </div>
       </section>
     </main>
+    <dialog class="guide-dialog" id="guideDialog" aria-labelledby="guideTitle">
+      <header class="guide-header">
+        <div>
+          <p class="eyebrow">EasyReel quick start</p>
+          <h2 id="guideTitle">Make your first reel</h2>
+        </div>
+        <button class="icon-button" id="closeGuide" aria-label="Close guide">×</button>
+      </header>
+      <div class="guide-content">
+        <p class="guide-intro">Turn a template and your own photos into a personalized reel design in a few steps.</p>
+        <ol class="guide-steps">
+          <li><span>1</span><div><strong>Pick a template</strong><p>Choose a look in the Templates panel. Use search to find one by name.</p></div></li>
+          <li><span>2</span><div><strong>Add your photo</strong><p>Open Media, choose <b>Upload images</b>, and select a photo. Click an uploaded thumbnail to put it on the canvas.</p></div></li>
+          <li><span>3</span><div><strong>Personalize the text</strong><p>Open Text to edit the headline, change its font and color, and adjust its size.</p></div></li>
+          <li><span>4</span><div><strong>Choose a format and preview</strong><p>Select 9:16 for stories and reels, 1:1 for square posts, or 16:9 for landscape. Press play to move through the timeline preview.</p></div></li>
+          <li><span>5</span><div><strong>Export your design</strong><p>Use Export when you're ready. Export is currently a demo control and does not download a finished video yet.</p></div></li>
+        </ol>
+        <p class="guide-note">Your uploaded photos stay in this browser session and are not saved to an account.</p>
+      </div>
+    </dialog>
+    <div class="dialog-backdrop" id="dialogBackdrop"></div>
     <div class="toast" id="toast">Export ready</div>
     <script src="app.js"></script>
   </body>

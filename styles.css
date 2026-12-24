@@ -88,6 +88,8 @@ button { cursor: pointer; }
 .rail-button.active { background: var(--surface-2); color: var(--text); }
 .rail-button:hover { color: var(--text); background: var(--surface); }
 .rail-button.settings { margin-top: auto; margin-bottom: 14px; }
+.rail-button.guide-button { margin-top: auto; }
+.rail-button.guide-button + .rail-button.settings { margin-top: 8px; }
 
 .tool-panel {
   z-index: 3;
@@ -363,6 +365,55 @@ input[type="range"] { accent-color: var(--accent); }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+.guide-dialog {
+  width: min(540px, calc(100vw - 32px));
+  max-height: min(720px, calc(100vh - 32px));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 80px rgba(0,0,0,.55);
+}
+.guide-dialog[open] { display: block; }
+.guide-dialog::backdrop { background: transparent; }
+.dialog-backdrop {
+  position: fixed;
+  z-index: 19;
+  inset: 0;
+  display: none;
+  background: rgba(0,0,0,.68);
+  backdrop-filter: blur(3px);
+}
+.dialog-backdrop.visible { display: block; }
+.guide-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.guide-header h2 { margin: 5px 0 0; font: 700 22px "Manrope", "Segoe UI", sans-serif; }
+.guide-header .icon-button { font-size: 23px; line-height: 1; }
+.guide-content { padding: 18px 24px 22px; overflow-y: auto; }
+.guide-intro { margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.guide-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 16px; }
+.guide-steps li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; }
+.guide-steps li > span {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+.guide-steps strong { font-size: 13px; }
+.guide-steps p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.guide-note { margin: 18px 0 0; padding: 11px 12px; border-radius: 8px; background: var(--surface-2); color: var(--muted); font-size: 11px; line-height: 1.5; }
+
 @media (max-width: 900px) {
   .app-shell { grid-template-columns: 68px 250px minmax(420px, 1fr); }
   .format-controls { display: none; }
@@ -377,6 +428,8 @@ input[type="range"] { accent-color: var(--accent); }
   .workspace { grid-column: 2; grid-template-rows: 58px minmax(380px, 1fr) 150px; }
   .rail { grid-row: 1 / 4; }
   .rail-button { width: 52px; }
+  .rail-button.guide-button { margin-top: auto; }
+  .rail-button.guide-button + .rail-button.settings { margin-top: 4px; }
   .topbar { grid-template-columns: 38px 1fr auto; padding: 0 8px; }
   .saved-status { display: none; }
   .top-actions .icon-button { display: none; }

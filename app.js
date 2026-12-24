@@ -142,3 +142,17 @@ document.getElementById("exportButton").addEventListener("click", () => {
 });
 document.getElementById("undoButton").addEventListener("click", () => showToast("Nothing to undo"));
 document.getElementById("redoButton").addEventListener("click", () => showToast("Nothing to redo"));
+
+const guideDialog = document.getElementById("guideDialog");
+const dialogBackdrop = document.getElementById("dialogBackdrop");
+function closeGuide() {
+  guideDialog.close();
+  dialogBackdrop.classList.remove("visible");
+}
+document.getElementById("helpButton").addEventListener("click", () => {
+  guideDialog.showModal();
+  dialogBackdrop.classList.add("visible");
+});
+document.getElementById("closeGuide").addEventListener("click", closeGuide);
+dialogBackdrop.addEventListener("click", closeGuide);
+guideDialog.addEventListener("close", () => dialogBackdrop.classList.remove("visible"));
