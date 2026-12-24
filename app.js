@@ -112,7 +112,7 @@ let audioDestination = null;
 let audioSource = null;
 let soundtrackVolume = 70;
 let selectedSoundEffect = "none";
-let soundEffectVolume = 35;
+let soundEffectVolume = 60;
 const scenes = [{
   src: templates[0].image,
   image: new Image(),
@@ -318,7 +318,18 @@ function ensureAudioGraph() {
   audioSource.connect(audioDestination);
 }
 
-function scheduleSceneSoundEffect(type = selectedSoundEffect, startTime = audioContext.currentTime) {
+function updateAudioPreviewLabel() {
+  const button = document.getElementById("previewAudioButton");
+  if (soundtrackUrl && !audioPreview.paused) {
+    button.textContent = "Ⅱ Pause soundtrack";
+  } else if (!soundtrackUrl && selectedSoundEffect !== "none") {
+    button.textContent = "▶ Preview sound effect";
+  } else {
+    button.textContent = "▶ Preview sound";
+  }
+}
+
+function scheduleSceneSoundEffect(type = selectedSoundEffect, startTime = audioContext.currentTime, playToSpeakers = false) {
   if (!audioDestination || type === "none" || soundEffectVolume === 0) return;
   const volume = soundEffectVolume / 100;
   if (type === "whoosh") {
@@ -334,9 +345,12 @@ function scheduleSceneSoundEffect(type = selectedSoundEffect, startTime = audioC
     filter.frequency.setValueAtTime(240, startTime);
     filter.frequency.exponentialRampToValueAtTime(1900, startTime + .55);
     gain.gain.setValueAtTime(.0001, startTime);
-    gain.gain.linearRampToValueAtTime(volume * .2, startTime + .12);
+    gain.gain.linearRampToValueAtTime(volume * .6, startTime + .12);
     gain.gain.exponentialRampToValueAtTime(.0001, startTime + .65);
-    noise.connect(filter).connect(gain).connect(audioDestination);
+    noise.connect(filter);
+    gain.connect(audioDestination);
+    if (playToSpeakers) gain.connect(audioContext.destination);
+    filter.connect(gain);
     noise.start(startTime);
     noise.stop(startTime + .66);
     return;
@@ -350,9 +364,11 @@ function scheduleSceneSoundEffect(type = selectedSoundEffect, startTime = audioC
     oscillator.type = type === "click" ? "triangle" : "sine";
     oscillator.frequency.setValueAtTime(frequency, when);
     gain.gain.setValueAtTime(.0001, when);
-    gain.gain.linearRampToValueAtTime(volume * (type === "click" ? .16 : .12), when + .015);
+    gain.gain.linearRampToValueAtTime(volume * (type === "click" ? .5 : .35), when + .015);
     gain.gain.exponentialRampToValueAtTime(.0001, when + duration);
-    oscillator.connect(gain).connect(audioDestination);
+    oscillator.connect(gain);
+    gain.connect(audioDestination);
+    if (playToSpeakers) gain.connect(audioContext.destination);
     oscillator.start(when);
     oscillator.stop(when + duration + .01);
   });
@@ -375,9 +391,40 @@ audioInput.addEventListener("change", () => {
   document.getElementById("audioFileName").textContent = file.name;
   document.getElementById("audioSelection").hidden = false;
   document.getElementById("volumeControl").hidden = false;
+  updateAudioPreviewLabel();
 });
 audioPreview.addEventListener("error", () => {
-  if (soundtrackUrl) showToast("Could not load this audio file.");
+  if (soundtrackUrl) {
+    const reason = audioPreview.error?.message || "The format may not be supported.";
+    showToast(`Could not load this audio file. ${reason}`);
+    document.getElementById("previewAudioButton").textContent = "▶ Preview sound";
+  }
+});
+audioPreview.addEventListener("play", updateAudioPreviewLabel);
+audioPreview.addEventListener("pause", updateAudioPreviewLabel);
+document.getElementById("previewAudioButton").addEventListener("click", async () => {
+  if (!soundtrackUrl && selectedSoundEffect === "none") {
+    showToast("Upload a soundtrack or choose a scene sound effect first.");
+    return;
+  }
+
+  try {
+    ensureAudioGraph();
+    await audioContext.resume();
+    if (soundtrackUrl && audioPreview.paused) {
+      audioPreview.volume = soundtrackVolume / 100;
+      await audioPreview.play();
+    } else if (soundtrackUrl && !audioPreview.paused) {
+      audioPreview.pause();
+    }
+    if (selectedSoundEffect !== "none") {
+      scheduleSceneSoundEffect(selectedSoundEffect, audioContext.currentTime, true);
+    }
+    updateAudioPreviewLabel();
+    if (!soundtrackUrl && selectedSoundEffect !== "none") showToast("Sound effect played");
+  } catch (error) {
+    showToast(error.message || "Could not play audio. Try another audio file.");
+  }
 });
 document.getElementById("removeAudioButton").addEventListener("click", () => {
   audioPreview.pause();
@@ -387,6 +434,7 @@ document.getElementById("removeAudioButton").addEventListener("click", () => {
   soundtrackUrl = null;
   document.getElementById("audioSelection").hidden = true;
   document.getElementById("volumeControl").hidden = true;
+  updateAudioPreviewLabel();
 });
 document.getElementById("volumeInput").addEventListener("input", event => {
   soundtrackVolume = Number(event.target.value);
@@ -396,6 +444,7 @@ document.getElementById("volumeInput").addEventListener("input", event => {
 document.getElementById("soundEffectInput").addEventListener("change", event => {
   selectedSoundEffect = event.target.value;
   document.getElementById("effectVolumeControl").hidden = selectedSoundEffect === "none";
+  updateAudioPreviewLabel();
 });
 document.getElementById("effectVolumeInput").addEventListener("input", event => {
   soundEffectVolume = Number(event.target.value);
@@ -743,7 +792,7 @@ playButton.addEventListener("click", () => {
         audioPreview.volume = soundtrackVolume / 100;
         audioPreview.play().catch(() => showToast("Could not play this soundtrack."));
       }
-      if (selectedSoundEffect !== "none") scheduleSceneSoundEffect();
+      if (selectedSoundEffect !== "none") scheduleSceneSoundEffect(selectedSoundEffect, audioContext.currentTime, true);
     } catch (error) {
       showToast(error.message);
     }
@@ -755,7 +804,9 @@ playButton.addEventListener("click", () => {
     const sceneIndex = Math.min(Math.floor(progress * scenes.length), scenes.length - 1);
     if (sceneIndex !== activeSceneIndex) {
       selectScene(sceneIndex);
-      if (selectedSoundEffect !== "none" && audioContext?.state === "running") scheduleSceneSoundEffect();
+      if (selectedSoundEffect !== "none" && audioContext?.state === "running") {
+        scheduleSceneSoundEffect(selectedSoundEffect, audioContext.currentTime, true);
+      }
     }
     timecode.textContent = `${formatClock(elapsed / 1000)} / ${formatClock(durationSeconds)}`;
     const sceneProgress = (progress * scenes.length) % 1;

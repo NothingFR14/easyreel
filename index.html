@@ -71,6 +71,7 @@
               <span id="audioFileName"></span>
               <button id="removeAudioButton" type="button">Remove</button>
             </div>
+            <button class="audio-preview-button" id="previewAudioButton" type="button">▶ Preview sound</button>
             <div class="control-group" id="volumeControl" hidden>
               <label for="volumeInput">Volume <span id="volumeValue">70%</span></label>
               <input id="volumeInput" type="range" min="0" max="100" value="70" />
@@ -85,8 +86,8 @@
               </select>
             </div>
             <div class="control-group" id="effectVolumeControl" hidden>
-              <label for="effectVolumeInput">Effect volume <span id="effectVolumeValue">35%</span></label>
-              <input id="effectVolumeInput" type="range" min="0" max="100" value="35" />
+              <label for="effectVolumeInput">Effect volume <span id="effectVolumeValue">60%</span></label>
+              <input id="effectVolumeInput" type="range" min="0" max="100" value="60" />
             </div>
             <p class="audio-hint">Soundtrack and sound effects are included in the WebM export.</p>
           </div>
@@ -231,7 +232,7 @@ MEMORABLE</textarea>
           <li><span>1</span><div><strong>Pick a template</strong><p>Choose a look in the Templates panel. Use search to find one by name.</p></div></li>
           <li><span>2</span><div><strong>Add your photos as scenes</strong><p>Open Media and choose <b>Upload images</b>. Select one or several photos; each one becomes a scene in the timeline. Click a scene to edit it, and use brightness, saturation, and zoom to fine-tune its photo.</p></div></li>
           <li><span>3</span><div><strong>Personalize the text</strong><p>Open Text to edit the headline. Press Enter to add a line break, and use the font, color, and size controls to style it.</p></div></li>
-          <li><span>4</span><div><strong>Set the length, sound, and preview</strong><p>Use the Duration slider to set a reel from 5 to 60 seconds. In Media, upload music and set its volume, and/or choose a built-in scene effect and its volume. Choose a format, then press play to preview.</p></div></li>
+          <li><span>4</span><div><strong>Set the length, sound, and preview</strong><p>Use the Duration slider to set a reel from 5 to 60 seconds. In Media, upload music and set its volume, and/or choose a built-in scene effect and its volume. Tap <b>Preview sound</b> to check audio, then press the timeline play button to preview the reel.</p></div></li>
           <li><span>5</span><div><strong>Download your edit</strong><p><b>Export PNG</b> downloads the selected scene. Open the arrow menu to export all scenes as a WebM reel with your soundtrack.</p></div></li>
         </ol>
         <p class="guide-note">Uploaded photos and audio stay in this browser session and are not saved to an account. PNG images do not contain sound.</p>
@@ -239,6 +240,6 @@ MEMORABLE</textarea>
     </dialog>
     <div class="dialog-backdrop" id="dialogBackdrop"></div>
     <div class="toast" id="toast">Export ready</div>
-    <script src="app.js"></script>
+    <script src="app.js?v=audio-preview-fix-4"></script>
   </body>
 </html>
